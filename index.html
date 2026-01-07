@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>专业风水罗盘</title>
+    <style>
+        body { background: #000; color: #d4af37; font-family: "PingFang SC", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        #compass { position: relative; width: 340px; height: 340px; border: 2px solid #d4af37; border-radius: 50%; transition: transform 0.1s linear; box-shadow: 0 0 20px rgba(212, 175, 55, 0.5); }
+        /* 准星十字线 */
+        .crosshair { position: absolute; top: 50%; left: 50%; width: 100%; height: 1px; background: rgba(255, 0, 0, 0.5); transform: translate(-50%, -50%); z-index: 5; pointer-events: none; }
+        .crosshair-v { width: 1px; height: 100%; }
+        /* 九宫格 */
+        .nine-grid { position: absolute; width: 70%; height: 70%; top: 15%; left: 15%; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #d4af37; z-index: 2; }
+        .cell { border: 0.5px solid #444; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        #status { margin-top: 30px; font-size: 1.2rem; }
+        #btn { padding: 15px 30px; font-size: 18px; background: #d4af37; color: #000; border-radius: 50px; border: none; cursor: pointer; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <button id="btn"> 点击授权并开启罗盘</button>
+    
+    <div id="compass" style="display:none;">
+        <div class="crosshair"></div>
+        <div class="crosshair crosshair-v"></div>
+        <div class="nine-grid">
+            <div class="cell">巽</div><div class="cell">离</div><div class="cell">坤</div>
+            <div class="cell">震</div><div class="cell">中</div><div class="cell">兑</div>
+            <div class="cell">艮</div><div class="cell">坎</div><div class="cell">乾</div>
+        </div>
+        </div>
+
+    <div id="status">等待授权...</div>
+
+    <script>
+        const btn = document.getElementById('btn');
+        const compass = document.getElementById('compass');
+        const status = document.getElementById('status');
+
+        btn.addEventListener('click', function() {
+            // 请求 iOS 传感器权限
+            if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission()
+                    .then(permissionState => {
+                        if (permissionState === 'granted') {
+                            initCompass();
+                        } else {
+                            alert('您拒绝了权限，请清除浏览器缓存并刷新重试。');
+                        }
+                    })
+                    .catch(console.error);
+            } else {
+                // 非 iOS 设备或不支持的浏览器
+                initCompass();
+            }
+        });
+
+        function initCompass() {
+            btn.style.display = 'none';
+            compass.style.display = 'block';
+            status.innerText = "罗盘校准中...";
+            
+            window.addEventListener('deviceorientation', function(event) {
+                let heading = event.webkitCompassHeading; // 获取磁北角度
+                
+                if (heading !== undefined) {
+                    // 顺滑旋转处理
+                    compass.style.transform = `rotate(${-heading}deg)`;
+                    status.innerHTML = `<span style="font-size:2rem">${Math.round(heading)}°</span>`;
+                    
+                    // 触感反馈：每转到正北 0 度时微震动一下
+                    if (Math.round(heading) === 0 && navigator.vibrate) {
+                        navigator.vibrate(20);
+                    }
+                }
+            }, true);
+        }
+    </script>
+</body>
+</html>
